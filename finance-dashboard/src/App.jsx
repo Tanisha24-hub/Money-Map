@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { financeData } from "./data/financeData";
+import { buildTransactionsCsv, downloadFile } from "./utils/exportUtils";
 
 import OverviewPanel from "./ui/OverviewPanel";
 import TransactionList from "./ui/TransactionList";
@@ -8,84 +9,31 @@ import SpendingInsights from "./ui/SpendingInsights";
 import MonthlySummary from "./ui/MonthlySummary";
 import ExpenseBarChart from "./ui/ExpenseBarChart";
 
-
 import "./App.css";
 
 function App() {
   const [darkMode, setDarkMode] = useState(false);
-
   const [records, setRecords] = useState(financeData);
-
   const [role, setRole] = useState("viewer");
 
   function addTransaction(newItem) {
-    setRecords([...records, newItem]);
+    setRecords((currentRecords) => [...currentRecords, newItem]);
   }
+
   function deleteTransaction(id) {
-  setRecords(
-    records.filter(item => item.id !== id)
-  );
-}
+    setRecords((currentRecords) =>
+      currentRecords.filter((item) => item.id !== id)
+    );
+  }
 
   function handleExport() {
     const dataString = JSON.stringify(records, null, 2);
-
-    const file = new Blob([dataString], {
-      type: "application/json",
-    });
-
-    function deleteTransaction(id) {
-  setRecords(
-    records.filter(item => item.id !== id)
-  );
-}
-
-    const downloadLink = document.createElement("a");
-
-    downloadLink.href = URL.createObjectURL(file);
-
-    downloadLink.download = "moneymap-data.json";
-
-    downloadLink.click();
-
-    alert("Your data has been exported!");
+    downloadFile(dataString, "moneymap-data.json", "application/json");
   }
 
   function handleCSVExport() {
-    const headers = [
-      "Date",
-      "Amount",
-      "Category",
-      "Type",
-      "Note",
-      "Payment Method",
-    ];
-
-    const rows = records.map((item) => [
-      item.date,
-      item.amount,
-      item.category,
-      item.type,
-      item.note,
-      item.paymentMethod,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((row) => row.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], {
-      type: "text/csv",
-    });
-
-    const link = document.createElement("a");
-
-    link.href = URL.createObjectURL(blob);
-
-    link.download = "moneymap-records.csv";
-
-    link.click();
+    const csvContent = buildTransactionsCsv(records);
+    downloadFile(csvContent, "moneymap-records.csv", "text/csv;charset=utf-8;");
   }
 
   return (
@@ -97,34 +45,22 @@ function App() {
         padding: "20px",
       }}
     >
-      <h1 style={{
-    color: darkMode ? "white" : "black"
-      }}
-      >
-       Money Map 💸</h1>
+      <h1 style={{ color: darkMode ? "white" : "black" }}>Money Map 💸</h1>
 
-      <button onClick={() => setDarkMode(!darkMode)}>
+      <button onClick={() => setDarkMode((currentMode) => !currentMode)}>
         {darkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
       </button>
 
       <button
         onClick={handleExport}
-        style={{
-          margin: "10px",
-          padding: "8px",
-          borderRadius: "6px",
-        }}
+        style={{ margin: "10px", padding: "8px", borderRadius: "6px" }}
       >
         📥 Download My Records
       </button>
 
       <button
         onClick={handleCSVExport}
-        style={{
-          margin: "10px",
-          padding: "8px",
-          borderRadius: "6px",
-        }}
+        style={{ margin: "10px", padding: "8px", borderRadius: "6px" }}
       >
         📊 Export CSV
       </button>
@@ -146,12 +82,8 @@ function App() {
       />
 
       <SpendingInsights records={records} />
-
       <MonthlySummary records={records} />
-
       <ExpenseBarChart records={records} />
-
-      
 
       <p style={{ textAlign: "center", marginTop: "20px" }}>
         Created by Tanisha Jha
